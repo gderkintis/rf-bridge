@@ -877,6 +877,7 @@ void handleSerialCommands() {
 
         mySwitch.enableTransmit(RF_DATA_PIN);
         mySwitch.setProtocol(protocol);       // Uses default pulse length for protocol 1
+        mySwitch.setRepeatTransmit(1);        // We loop manually, so disable internal repeats
 
         Serial.println("CC1101 configured for Transmitting Data. Sending repeats manually...");
 
@@ -1034,6 +1035,7 @@ void handleSerialCommands_NonBlocking() {
 
                 mySwitch.enableTransmit(RF_DATA_PIN);
                 mySwitch.setProtocol(protocol);
+                mySwitch.setRepeatTransmit(1); // We loop manually, so disable internal repeats
 
                 Serial.println("CC1101 configured for Transmitting Data. Sending repeats manually...");
 
