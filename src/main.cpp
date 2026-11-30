@@ -1228,7 +1228,7 @@ void sendFullStatusToClient(uint8_t clientNum) {
 }
 
 void broadcastStatusUpdate() {
-  for (uint8_t i = 0; i < webSocket.connectedClients(); i++) {
+  for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
     if (webSocket.clientIsConnected(i)) {
       sendFullStatusToClient(i);
     }
