@@ -629,7 +629,7 @@ void loadRfMappingsFromFS() {
     m.numHttpSteps = 0;
     for (JsonObject s : steps) {
       if (m.numHttpSteps >= MAX_HTTP_STEPS_PER_MAPPING) break;
-      m.httpSteps[m.numHttpSteps].method = (HttpMethod)s["m"].as<int>();
+      m.httpSteps[m.numHttpSteps].method = (HttpMethod)s["method"].as<int>();
       strncpy(m.httpSteps[m.numHttpSteps].url, s["url"] | "", MAX_URL_LEN - 1);
       strncpy(m.httpSteps[m.numHttpSteps].headers, s["headers"] | "", MAX_HEADERS_LEN - 1);
       strncpy(m.httpSteps[m.numHttpSteps].jsonData, s["jsonData"] | "", MAX_JSON_DATA_LEN - 1);
