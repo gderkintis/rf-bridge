@@ -14,11 +14,6 @@
 #include <time.h>
 #include "web_page.h"
 
-// Fallback definition for UPDATE_SIZE_UNKNOWN if not provided by Updater.h
-#ifndef UPDATE_SIZE_UNKNOWN
-  #define UPDATE_SIZE_UNKNOWN 0xFFFFFFFFU
-#endif
-
 // Globals for OTA Update Status
 bool otaUpdateInProgress = false;
 bool otaUpdateSuccess = false;
@@ -184,8 +179,6 @@ void handleBackup() {
   strftime(filename, sizeof(filename), "attachment; filename=backup-rf-bridge-%Y-%m-%d.json", &timeinfo);
 
   server.sendHeader("Content-Disposition", filename);
-  server.setContentLength(CONTENT_LENGTH_UNKNOWN);
-  server.send(200, "application/json", "");
 
   JsonDocument backupDoc;
 
@@ -214,12 +207,11 @@ void handleBackup() {
   // This will consume more RAM during the backup process.
   String output;
   serializeJsonPretty(backupDoc, output); // Use serializeJsonPretty for human-readable output
-  server.sendContent(output);
+  server.send(200, "application/json", output);
 }
 
 void handleRestore() {
   server.sendHeader("Connection", "close");
-  server.setContentLength(CONTENT_LENGTH_UNKNOWN); // Ensure content length is unknown for chunked transfer
   
   File f = LittleFS.open("/restore.tmp", "r");
   if (!f) {
@@ -371,13 +363,12 @@ void setup() {
     HTTPUpload& upload = server.upload();
     if (upload.status == UPLOAD_FILE_START) {
       Serial.printf("Firmware Update: %s\n", upload.filename.c_str());
-      // UPDATE_SIZE_UNKNOWN allows the Updater library to detect the size.
-      // Ensure your partition scheme has enough space for an OTA update.
       otaUpdateInProgress = true;
       otaUpdateSuccess = false; // Reset status for new upload
       otaUpdateMessage = "Starting firmware update..."; 
 
-      if (!Update.begin(UPDATE_SIZE_UNKNOWN)) {
+      uint32_t maxSketchSpace = (ESP.getFreeSketchSpace() - 0x1000) & 0xFFFFF000;
+      if (!Update.begin(maxSketchSpace)) {
         Update.printError(Serial);
         otaUpdateMessage = "Update begin failed: " + Update.getErrorString();
         // otaUpdateSuccess remains false
@@ -1142,7 +1133,6 @@ String escapeJsonString(const String& str) {
 
 // --- Web Server Handlers ---
 void handleRoot() {
-  server.setContentLength(CONTENT_LENGTH_UNKNOWN);
   // Send the entire page from the single PROGMEM variable in web_page.h
   server.send_P(200, "text/html", PAGE_HTML);
 }
