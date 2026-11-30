@@ -1545,9 +1545,9 @@ void handleWebSocketCommand(uint8_t clientNum, const char* action, JsonObject& p
             for (size_t i = 0; i < rfActionMappings.size(); ++i) {
                 if (rfActionMappings[i].id == (uint16_t)mapping_id) {
                     rfActionMappings[i].actionType = (ActionType)payload["action_type"].as<int>();
-                    strncpy(rfActionMappings[i].RPC_IP, payload["RPC_IP"].as<const char*>(), IP_MAX_LEN - 1);
+                    strncpy(rfActionMappings[i].RPC_IP, payload["RPC_IP"] | "", IP_MAX_LEN - 1);
                     rfActionMappings[i].RPC_IP[IP_MAX_LEN - 1] = '\0';
-                    rfActionMappings[i].RPC_SwitchId = payload["RPC_SwitchId"].as<int>();
+                    rfActionMappings[i].RPC_SwitchId = payload["RPC_SwitchId"] | 0;
                     rfActionMappings[i].numHttpSteps = 0;
                     if (payload["http_request_chain"].is<JsonArray>()) {
                         JsonArray stepsArray = payload["http_request_chain"].as<JsonArray>();
@@ -1556,9 +1556,9 @@ void handleWebSocketCommand(uint8_t clientNum, const char* action, JsonObject& p
                             if (stepCount >= MAX_HTTP_STEPS_PER_MAPPING) break;
                             JsonObject stepObj = step_v.as<JsonObject>();
                             rfActionMappings[i].httpSteps[stepCount].method = (HttpMethod)stepObj["method"].as<int>();
-                            strncpy(rfActionMappings[i].httpSteps[stepCount].url, stepObj["url"].as<const char*>(), MAX_URL_LEN -1); rfActionMappings[i].httpSteps[stepCount].url[MAX_URL_LEN-1] = '\0';
-                            strncpy(rfActionMappings[i].httpSteps[stepCount].headers, stepObj["headers"].as<const char*>(), MAX_HEADERS_LEN -1); rfActionMappings[i].httpSteps[stepCount].headers[MAX_HEADERS_LEN-1] = '\0';
-                            strncpy(rfActionMappings[i].httpSteps[stepCount].jsonData, stepObj["jsonData"].as<const char*>(), MAX_JSON_DATA_LEN -1); rfActionMappings[i].httpSteps[stepCount].jsonData[MAX_JSON_DATA_LEN-1] = '\0';
+                            strncpy(rfActionMappings[i].httpSteps[stepCount].url, stepObj["url"] | "", MAX_URL_LEN - 1); rfActionMappings[i].httpSteps[stepCount].url[MAX_URL_LEN - 1] = '\0';
+                            strncpy(rfActionMappings[i].httpSteps[stepCount].headers, stepObj["headers"] | "", MAX_HEADERS_LEN - 1); rfActionMappings[i].httpSteps[stepCount].headers[MAX_HEADERS_LEN - 1] = '\0';
+                            strncpy(rfActionMappings[i].httpSteps[stepCount].jsonData, stepObj["jsonData"] | "", MAX_JSON_DATA_LEN - 1); rfActionMappings[i].httpSteps[stepCount].jsonData[MAX_JSON_DATA_LEN - 1] = '\0';
                             stepCount++;
                         }
                         rfActionMappings[i].numHttpSteps = stepCount;
@@ -1625,9 +1625,9 @@ void handleWebSocketCommand(uint8_t clientNum, const char* action, JsonObject& p
                     if (newMapping.numHttpSteps >= MAX_HTTP_STEPS_PER_MAPPING) break;
                     JsonObject stepObj = step_v.as<JsonObject>();
                     newMapping.httpSteps[newMapping.numHttpSteps].method = (HttpMethod)stepObj["method"].as<int>();
-                    strncpy(newMapping.httpSteps[newMapping.numHttpSteps].url, stepObj["url"].as<const char*>(), MAX_URL_LEN -1); newMapping.httpSteps[newMapping.numHttpSteps].url[MAX_URL_LEN-1] = '\0';
-                    strncpy(newMapping.httpSteps[newMapping.numHttpSteps].headers, stepObj["headers"].as<const char*>(), MAX_HEADERS_LEN -1); newMapping.httpSteps[newMapping.numHttpSteps].headers[MAX_HEADERS_LEN-1] = '\0';
-                    strncpy(newMapping.httpSteps[newMapping.numHttpSteps].jsonData, stepObj["jsonData"].as<const char*>(), MAX_JSON_DATA_LEN -1); newMapping.httpSteps[newMapping.numHttpSteps].jsonData[MAX_JSON_DATA_LEN-1] = '\0';
+                    strncpy(newMapping.httpSteps[newMapping.numHttpSteps].url, stepObj["url"] | "", MAX_URL_LEN - 1); newMapping.httpSteps[newMapping.numHttpSteps].url[MAX_URL_LEN - 1] = '\0';
+                    strncpy(newMapping.httpSteps[newMapping.numHttpSteps].headers, stepObj["headers"] | "", MAX_HEADERS_LEN - 1); newMapping.httpSteps[newMapping.numHttpSteps].headers[MAX_HEADERS_LEN - 1] = '\0';
+                    strncpy(newMapping.httpSteps[newMapping.numHttpSteps].jsonData, stepObj["jsonData"] | "", MAX_JSON_DATA_LEN - 1); newMapping.httpSteps[newMapping.numHttpSteps].jsonData[MAX_JSON_DATA_LEN - 1] = '\0';
                     newMapping.numHttpSteps++;
                 }
             }
