@@ -266,9 +266,6 @@ void setup() {
   Serial.begin(9600);
   Serial.println("\nRF Bridge Initializing...");
 
-  initialize_cc1101(); // Initialize CC1101 for reception
-  mySwitch.enableReceive(RF_DATA_PIN);
-
   // Initialize LittleFS and load settings
   Serial.println("Initializing LittleFS...");
   if (!LittleFS.begin()) {
@@ -286,6 +283,9 @@ void setup() {
   // --- WiFi Setup ---
   WiFi.mode(WIFI_STA);
   bool config_loaded = loadConfiguration();
+
+  initialize_cc1101(); // Initialize CC1101 for reception using loaded configuration
+  mySwitch.enableReceive(RF_DATA_PIN);
   bool connected = false;
 
   if (config_loaded && currentSSID.length() > 0) {
