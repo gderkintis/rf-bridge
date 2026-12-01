@@ -100,6 +100,9 @@ void startOnDemandRpc(const char* ip, int switchId, uint16_t mappingId, ActionTy
 int learnModeForMappingIndex = -1; // -1 if not in learn mode, otherwise index of mapping being learned
 unsigned long learnModeStartTime = 0; // Timestamp for learn mode activation
 const unsigned long LEARN_MODE_TIMEOUT_MS = 30000;
+unsigned long lastLearnedRfCode = 0;
+unsigned long lastLearnedRfTime = 0;
+const unsigned long LEARN_COOLDOWN_MS = 1000;
 #define MAX_SUPPORTED_RF_MAPPINGS 25
 
 // --- New RF Action Mapping Structures ---
@@ -1320,6 +1323,10 @@ void loop() {
         }
         // learnModeForMappingIndex is set to -1 after this block
         // broadcastStatusUpdate() will update the UI
+        if (foundAndUpdated) {
+          lastLearnedRfCode = receivedCode;
+          lastLearnedRfTime = millis();
+        }
         mySwitch.resetAvailable(); // Mark this specific signal as handled
         learnModeForMappingIndex = -1;
         broadcastStatusUpdate(); // Update UI
@@ -1328,14 +1335,21 @@ void loop() {
         Serial.printf("Received invalid code (0) during learn mode for mapping ID %d. Still in learn mode.\n", learnModeForMappingIndex);
       }
     } else { // Normal operation mode
-      // Iterate through dynamic list to find a match
-      for (size_t i = 0; i < rfActionMappings.size(); ++i) {
-        yield(); // Allow other tasks to run, especially if many mappings
-        if (rfActionMappings[i].enabled && rfActionMappings[i].rfCode != 0 && rfActionMappings[i].rfCode == receivedCode) {
-          Serial.printf("Matched RF code %lu from mapping ID %u.\n", receivedCode, rfActionMappings[i].id);
-          broadcastAlert("rfControlPane", "Matched RF code (" + String(receivedCode) + ") from mapping ID " + String(rfActionMappings[i].id) + ".", "info", 3000);
-          executeActionForRfCode(receivedCode); // Pass RF code to find the mapping again or pass mapping.id
-          break; // Found a match, execute and stop checking
+      if (lastLearnedRfCode != 0 && (millis() - lastLearnedRfTime) >= LEARN_COOLDOWN_MS) {
+        lastLearnedRfCode = 0;
+      }
+      if (lastLearnedRfCode != 0 && receivedCode == lastLearnedRfCode) {
+        lastLearnedRfTime = millis(); // Suppress repeat frames from the same learn button press
+      } else {
+        // Iterate through dynamic list to find a match
+        for (size_t i = 0; i < rfActionMappings.size(); ++i) {
+          yield(); // Allow other tasks to run, especially if many mappings
+          if (rfActionMappings[i].enabled && rfActionMappings[i].rfCode != 0 && rfActionMappings[i].rfCode == receivedCode) {
+            Serial.printf("Matched RF code %lu from mapping ID %u.\n", receivedCode, rfActionMappings[i].id);
+            broadcastAlert("rfControlPane", "Matched RF code (" + String(receivedCode) + ") from mapping ID " + String(rfActionMappings[i].id) + ".", "info", 3000);
+            executeActionForRfCode(receivedCode); // Pass RF code to find the mapping again or pass mapping.id
+            break; // Found a match, execute and stop checking
+          }
         }
       }
     }
