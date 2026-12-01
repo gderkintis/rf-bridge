@@ -348,8 +348,7 @@ void setup() {
       if (f) f.close();
 
       Serial.println("OTA: Attempting to gracefully disconnect WebSocket clients before reboot...");
-      const uint8_t maxClients = 4;
-      for (uint8_t i = 0; i < maxClients; i++) {
+      for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
           if (webSocket.clientIsConnected(i)) {
               Serial.printf("OTA: Disconnecting client %u.\n", i);
               webSocket.disconnect(i);
@@ -1879,8 +1878,7 @@ void handleWebSocketCommand(uint8_t clientNum, const char* action, JsonObject& p
         }
 
         Serial.println("Attempting to gracefully disconnect WebSocket clients before reboot...");
-        const uint8_t maxClients = 4; // Assuming default
-        for (uint8_t i = 0; i < maxClients; i++) {
+        for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
             if (webSocket.clientIsConnected(i)) {
                 Serial.printf("Disconnecting client %u.\n", i);
                 webSocket.disconnect(i);
