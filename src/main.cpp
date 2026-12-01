@@ -176,7 +176,6 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t * payload, size_t length
 void sendRpcCommandOnDemand();
 void sendDeviceToggleCommand(const char* deviceIp, int switchId, uint16_t originatingMappingId);
 void sendDeviceSetCommand(const char* deviceIp, int switchId, bool turnOn, uint16_t originatingMappingId);
-void executeActionForRfCode(unsigned long rfCode); // Executes the action for a given mapping index (found by RF code)
 void executeConfiguredAction(RfActionMapping& mapping); // Executes a specific pre-found mapping (now takes non-const ref)
 void broadcastStatusUpdate(); // Send full status to all WebSocket clients
 void broadcastAlert(const String& paneId, const String& message, const String& alertType, int duration = 5000); // Send alert to all WebSocket clients
@@ -819,24 +818,6 @@ void executeConfiguredAction(RfActionMapping& mapping) { // Changed to non-const
     broadcastStatusUpdate(); 
 }
 
-void executeActionForRfCode(unsigned long rfCode) {
-    int foundMappingIndex = -1;
-    for (size_t i = 0; i < rfActionMappings.size(); ++i) {
-        // For RF-triggered actions, rfCode must be set and non-zero.
-        if (rfActionMappings[i].enabled && rfActionMappings[i].rfCode != 0 && rfActionMappings[i].rfCode == rfCode) {
-            foundMappingIndex = i;
-            break;
-        }
-    }
-
-    if (foundMappingIndex == -1) {
-        return;
-    }
-    
-    // Call the new function
-    executeConfiguredAction(rfActionMappings[foundMappingIndex]);
-}
-
 void printHelp() {
   Serial.println("\nAvailable commands:");
   Serial.println("  send <rf_code> [repeats] - Transmits EV1527 (24-bit, Protocol 1) RF code.");
@@ -1250,7 +1231,7 @@ void loop() {
           if (rfActionMappings[i].enabled && rfActionMappings[i].rfCode != 0 && rfActionMappings[i].rfCode == receivedCode) {
             Serial.printf("Matched RF code %lu from mapping ID %u.\n", receivedCode, rfActionMappings[i].id);
             broadcastAlert("rfControlPane", "Matched RF code (" + String(receivedCode) + ") from mapping ID " + String(rfActionMappings[i].id) + ".", "info", 3000);
-            executeActionForRfCode(receivedCode); // Pass RF code to find the mapping again or pass mapping.id
+            executeConfiguredAction(rfActionMappings[i]);
             break; // Found a match, execute and stop checking
           }
         }
