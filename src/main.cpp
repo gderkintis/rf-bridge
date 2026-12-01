@@ -1040,7 +1040,7 @@ void handleNotFound(){
 }
 
 // --- WebSocket Helper Functions ---
-void sendFullStatusToClient(uint8_t clientNum) {
+String buildFullStatusJson() {
   String wifi_connected_html;
   String wifi_ip_html = "<span class='status-badge badge-muted'>N/A</span>";
   String wifi_mac_html = "<span class='status-badge badge-muted'>N/A</span>";
@@ -1112,15 +1112,26 @@ void sendFullStatusToClient(uint8_t clientNum) {
   jsonPayload += "}";
 
   String fullJsonResponse = "{\"type\":\"statusUpdate\", \"payload\":" + jsonPayload + "}";
+  return fullJsonResponse;
+}
+
+void sendFullStatusToClient(uint8_t clientNum) {
+  String fullJsonResponse = buildFullStatusJson();
   webSocket.sendTXT(clientNum, fullJsonResponse);
 }
 
 void broadcastStatusUpdate() {
+  bool hasClient = false;
   for (uint8_t i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) {
     if (webSocket.clientIsConnected(i)) {
-      sendFullStatusToClient(i);
+      hasClient = true;
+      break;
     }
   }
+  if (!hasClient) return;
+
+  String fullJsonResponse = buildFullStatusJson();
+  webSocket.broadcastTXT(fullJsonResponse);
 }
 
 void broadcastAlert(const String& paneId, const String& message, const String& alertType, int duration /*= 5000*/) {
