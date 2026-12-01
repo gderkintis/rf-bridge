@@ -1,17 +1,27 @@
-#include <RCSwitch.h>
+// Arduino core
 #include <Arduino.h>
-#include <ESP8266WiFi.h>
-#include <ESP8266HTTPClient.h>
-#include <WiFiClientSecure.h>
-#include <LittleFS.h>
-#include <ELECHOUSE_CC1101_SRC_DRV.h>
-#include <ESP8266WebServer.h> 
-#include <WebSocketsServer.h>
-#include <WebSocketsClient.h>
-#include <vector>
-#include <ArduinoJson.h>
-#include <Updater.h>
+
+// C/C++ standard library
+#include <algorithm>
 #include <time.h>
+#include <vector>
+
+// ESP8266 framework libraries
+#include <ESP8266HTTPClient.h>
+#include <ESP8266WebServer.h>
+#include <ESP8266WiFi.h>
+#include <LittleFS.h>
+#include <Updater.h>
+#include <WiFiClientSecure.h>
+
+// Third-party libraries
+#include <ArduinoJson.h>
+#include <ELECHOUSE_CC1101_SRC_DRV.h>
+#include <RCSwitch.h>
+#include <WebSocketsClient.h>
+#include <WebSocketsServer.h>
+
+// Project headers
 #include "web_page.h"
 
 // Globals for OTA Update Status
