@@ -716,6 +716,8 @@ void executeConfiguredAction(RfActionMapping& mapping) { // Changed to non-const
                     continue;
                 }
 
+                std::unique_ptr<BearSSL::WiFiClientSecure> secureClient;
+                std::unique_ptr<WiFiClient> plainClient;
                 HTTPClient http;
                 String urlStr = String(step.url);
 
@@ -724,17 +726,17 @@ void executeConfiguredAction(RfActionMapping& mapping) { // Changed to non-const
                     // setInsecure() is used to bypass certificate validation.
                     // WARNING: This is insecure and makes the connection vulnerable to man-in-the-middle attacks.
                     // For production environments, you should implement certificate validation.
-                    std::unique_ptr<BearSSL::WiFiClientSecure> client(new BearSSL::WiFiClientSecure);
-                    client->setInsecure();
+                    secureClient.reset(new BearSSL::WiFiClientSecure());
+                    secureClient->setInsecure();
                     // The ESP8266 has limited RAM. The default TLS buffer sizes can be too large,
                     // causing an Out-Of-Memory (OOM) crash. Reducing them is crucial for stability.
                     // 512 bytes for both RX and TX is a common and effective setting.
-                    client->setBufferSizes(512, 512);
-                    http.begin(*client, urlStr);
+                    secureClient->setBufferSizes(512, 512);
+                    http.begin(*secureClient, urlStr);
                 } else {
                     // For standard HTTP
-                    WiFiClient client;
-                    http.begin(client, urlStr);
+                    plainClient.reset(new WiFiClient());
+                    http.begin(*plainClient, urlStr);
                 }
 
                 Serial.printf("    Executing Step %d: %s to %s\n", i + 1, (step.method == HTTP_METHOD_GET ? "GET" : "POST"), step.url);
@@ -760,6 +762,7 @@ void executeConfiguredAction(RfActionMapping& mapping) { // Changed to non-const
                 } else {
                     Serial.printf("      HTTP Step %d failed, error: %s\n", i + 1, http.errorToString(httpCode).c_str());
                     broadcastAlert("rfControlPane", "HTTP Chain Step " + String(i+1) + " for mapping ID " + String(mapping.id) + " failed: " + http.errorToString(httpCode), "danger", 5000);
+                    http.end();
                     break; 
                 }
                 http.end();
