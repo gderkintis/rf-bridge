@@ -850,13 +850,19 @@ void printHelp() {
 
 // Static buffer for serial input
 static String serialInputBuffer = "";
+static bool serialInputOverflow = false;
+const size_t MAX_SERIAL_INPUT_LEN = 128;
 
 // Non-blocking serial command handler
 void handleSerialCommands_NonBlocking() {
   while (Serial.available() > 0) {
     char c = Serial.read();
     if (c == '\n' || c == '\r') { // Process on newline or carriage return
-      if (serialInputBuffer.length() > 0) {
+      if (serialInputOverflow) {
+        serialInputBuffer = "";
+        serialInputOverflow = false;
+        Serial.println("Serial command too long (ignored).");
+      } else if (serialInputBuffer.length() > 0) {
         String command = serialInputBuffer;
         serialInputBuffer = ""; // Clear buffer for next command
         command.trim();
@@ -1003,8 +1009,13 @@ void handleSerialCommands_NonBlocking() {
           }
         }
       }
-    } else {
-      serialInputBuffer += c;
+    } else if (!serialInputOverflow) {
+      if (serialInputBuffer.length() < MAX_SERIAL_INPUT_LEN) {
+        serialInputBuffer += c;
+      } else {
+        serialInputBuffer = "";
+        serialInputOverflow = true;
+      }
     }
   }
 }
