@@ -641,11 +641,17 @@ void loadRfMappingsFromFS() {
 
   JsonArray array = doc.as<JsonArray>();
   for (JsonObject obj : array) {
-    RfActionMapping m;
+    if (rfActionMappings.size() >= MAX_SUPPORTED_RF_MAPPINGS) {
+      Serial.printf("Warning: /mappings.json exceeds max %d mappings; truncating.\n", MAX_SUPPORTED_RF_MAPPINGS);
+      break;
+    }
+    rfActionMappings.emplace_back();
+    RfActionMapping& m = rfActionMappings.back();
     m.id = obj["id"];
     m.rfCode = obj["rf"];
     m.actionType = (ActionType)obj["type"].as<int>();
     strncpy(m.RPC_IP, obj["rpc_ip"] | "", IP_MAX_LEN - 1);
+    m.RPC_IP[IP_MAX_LEN - 1] = '\0';
     m.RPC_SwitchId = obj["rpc_sid"];
     m.enabled = obj["enabled"];
     JsonArray steps = obj["http_request_chain"];
@@ -654,11 +660,13 @@ void loadRfMappingsFromFS() {
       if (m.numHttpSteps >= MAX_HTTP_STEPS_PER_MAPPING) break;
       m.httpSteps[m.numHttpSteps].method = (HttpMethod)s["method"].as<int>();
       strncpy(m.httpSteps[m.numHttpSteps].url, s["url"] | "", MAX_URL_LEN - 1);
+      m.httpSteps[m.numHttpSteps].url[MAX_URL_LEN - 1] = '\0';
       strncpy(m.httpSteps[m.numHttpSteps].headers, s["headers"] | "", MAX_HEADERS_LEN - 1);
+      m.httpSteps[m.numHttpSteps].headers[MAX_HEADERS_LEN - 1] = '\0';
       strncpy(m.httpSteps[m.numHttpSteps].jsonData, s["jsonData"] | "", MAX_JSON_DATA_LEN - 1);
+      m.httpSteps[m.numHttpSteps].jsonData[MAX_JSON_DATA_LEN - 1] = '\0';
       m.numHttpSteps++;
     }
-    rfActionMappings.push_back(m);
   }
   Serial.printf("Loaded %u mappings from LittleFS.\n", rfActionMappings.size());
 }
