@@ -1139,9 +1139,29 @@ void handleSerialCommands_NonBlocking() {
 
 // Helper to escape strings for JSON
 String escapeJsonString(const String& str) {
-  String escapedStr = str;
-  escapedStr.replace("\\", "\\\\"); // Must be first
-  escapedStr.replace("\"", "\\\"");
+  String escapedStr;
+  escapedStr.reserve(str.length() + 8);
+  for (size_t i = 0; i < str.length(); ++i) {
+    char c = str[i];
+    switch (c) {
+      case '\\': escapedStr += "\\\\"; break;
+      case '"':  escapedStr += "\\\""; break;
+      case '\b': escapedStr += "\\b"; break;
+      case '\f': escapedStr += "\\f"; break;
+      case '\n': escapedStr += "\\n"; break;
+      case '\r': escapedStr += "\\r"; break;
+      case '\t': escapedStr += "\\t"; break;
+      default:
+        if (static_cast<unsigned char>(c) < 0x20) {
+          char buf[7];
+          snprintf(buf, sizeof(buf), "\\u%04x", static_cast<unsigned char>(c));
+          escapedStr += buf;
+        } else {
+          escapedStr += c;
+        }
+        break;
+    }
+  }
   return escapedStr;
 }
 
