@@ -585,12 +585,21 @@ bool loadConfiguration() {
   currentSSID = doc["ssid"] | "";
   currentPassword = doc["pass"] | "";
   currentFrequency = doc["freq"] | 433.92f;
-  currentBandwidth = doc["bw"] | 101.0f;
-  currentDataRate = doc["rate"] | 2.5f;
+  currentBandwidth = doc["bw"] | 203.0f;
+  currentDataRate = doc["rate"] | 2.8f;
 
   // Validate settings
   if (!(currentFrequency >= 387.000f && currentFrequency <= 464.000f)) currentFrequency = 433.92f;
-  if (!(currentDataRate >= 0.6f && currentDataRate <= 600.0f)) currentDataRate = 2.5f;
+  if (!(currentDataRate >= 0.6f && currentDataRate <= 600.0f)) currentDataRate = 2.8f;
+  bool validBandwidth = false;
+  const int allowedBandwidths[] = {58,67,81,101,116,135,162,203,232,270,325,406,464,541,650,812};
+  for (int bw : allowedBandwidths) {
+    if ((int)currentBandwidth == bw) {
+      validBandwidth = true;
+      break;
+    }
+  }
+  if (!validBandwidth) currentBandwidth = 203.0f;
 
   Serial.println("Configuration loaded from LittleFS.");
   return true;
@@ -1583,9 +1592,14 @@ void handleWebSocketCommand(uint8_t clientNum, const char* action, JsonObject& p
         }
     } else if (strcmp(action, "addRfMapping") == 0 || strcmp(action, "editRfMapping") == 0) {
         bool isEdit = strcmp(action, "editRfMapping") == 0;
-        int mapping_id = payload["id"].as<int>(); // Client sends 'id' which is mapping.id for edit, or -1 for add
+        int mapping_id = -1;
 
         if (isEdit) {
+            if (payload["id"].isNull() || !payload["id"].is<int>() || payload["id"].as<int>() <= 0) {
+                broadcastAlert("rfControlPane", "Missing or invalid mapping ID for edit.", "danger", 5000);
+                return;
+            }
+            mapping_id = payload["id"].as<int>();
             bool found = false;
             for (size_t i = 0; i < rfActionMappings.size(); ++i) {
                 if (rfActionMappings[i].id == (uint16_t)mapping_id) {
@@ -1593,7 +1607,13 @@ void handleWebSocketCommand(uint8_t clientNum, const char* action, JsonObject& p
                     strncpy(rfActionMappings[i].RPC_IP, payload["RPC_IP"] | "", IP_MAX_LEN - 1);
                     rfActionMappings[i].RPC_IP[IP_MAX_LEN - 1] = '\0';
                     rfActionMappings[i].RPC_SwitchId = payload["RPC_SwitchId"] | 0;
+                    rfActionMappings[i].rpcConnected = false;
+                    rfActionMappings[i].rpcRelayOn = false;
+                    rfActionMappings[i].rpcStateKnown = false;
                     rfActionMappings[i].numHttpSteps = 0;
+                    for (uint8_t s = 0; s < MAX_HTTP_STEPS_PER_MAPPING; ++s) {
+                        rfActionMappings[i].httpSteps[s].lastHttpStatusCode = 0;
+                    }
                     if (payload["http_request_chain"].is<JsonArray>()) {
                         JsonArray stepsArray = payload["http_request_chain"].as<JsonArray>();
                         uint8_t stepCount = 0;
