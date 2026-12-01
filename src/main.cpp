@@ -345,7 +345,7 @@ void setup() {
     if (rebootAfterResponse) {
       Serial.println("OTA Update successful. Rebooting after sending client response.");
       File f = LittleFS.open("/reboot.flag", "w");
-      f.close();
+      if (f) f.close();
 
       Serial.println("OTA: Attempting to gracefully disconnect WebSocket clients before reboot...");
       const uint8_t maxClients = 4;
@@ -1874,7 +1874,7 @@ void handleWebSocketCommand(uint8_t clientNum, const char* action, JsonObject& p
         }
 
         File f = LittleFS.open("/reboot.flag", "w");
-        f.close();
+        if (f) f.close();
 
         Serial.println("Proceeding with ESP.restart() after a final delay.");
         delay(1000); // Original delay, also allows clients to process the close frame
