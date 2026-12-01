@@ -1062,57 +1062,54 @@ String buildFullStatusJson() {
                            (currentCC1101Mode == "TX") ? "<span class='status-badge badge-warning'>TX</span>" :
                                                          "<span class='status-badge badge-muted'>" + currentCC1101Mode + "</span>";
 
-  String jsonPayload = "{";
-  jsonPayload += "\"wifi-connected-val\":\"" + escapeJsonString(wifi_connected_html) + "\",";
-  jsonPayload += "\"wifi-ip-val\":\"" + escapeJsonString(wifi_ip_html) + "\",";
-  jsonPayload += "\"wifi-mac-val\":\"" + escapeJsonString(wifi_mac_html) + "\",";
-  jsonPayload += "\"wifi-hostname-val\":\"" + escapeJsonString(wifi_hostname_html) + "\",";
-  jsonPayload += "\"cc1101-freq-val\":\"" + escapeJsonString(cc1101_freq_html) + "\",";
-  jsonPayload += "\"cc1101-bandwidth-val\":\"" + escapeJsonString(cc1101_bandwidth_html) + "\",";
-  jsonPayload += "\"cc1101-rate-val\":\"" + escapeJsonString(cc1101_rate_html) + "\",";
-  jsonPayload += "\"cc1101-mode-val\":\"" + escapeJsonString(cc1101_mode_html) + "\",";
-  jsonPayload += "\"cc1101Frequency_form_val\":\"" + String(currentFrequency, 3) + "\",";
-  jsonPayload += "\"cc1101Bandwidth_form_val\":\"" + String(currentBandwidth, 0) + "\",";
-  jsonPayload += "\"cc1101DataRate_form_val\":\"" + String(currentDataRate, 1) + "\",";
-  jsonPayload += "\"device_switch_id_form_val\":\"0\""; // Default for modal if no specific mapping is loaded, or consider removing if not used globally
+  String json;
+  json.reserve(900 + rfActionMappings.size() * 320);
+  json += "{\"type\":\"statusUpdate\",\"payload\":{";
+  json += "\"wifi-connected-val\":\""; json += escapeJsonString(wifi_connected_html); json += "\",";
+  json += "\"wifi-ip-val\":\""; json += escapeJsonString(wifi_ip_html); json += "\",";
+  json += "\"wifi-mac-val\":\""; json += escapeJsonString(wifi_mac_html); json += "\",";
+  json += "\"wifi-hostname-val\":\""; json += escapeJsonString(wifi_hostname_html); json += "\",";
+  json += "\"cc1101-freq-val\":\""; json += escapeJsonString(cc1101_freq_html); json += "\",";
+  json += "\"cc1101-bandwidth-val\":\""; json += escapeJsonString(cc1101_bandwidth_html); json += "\",";
+  json += "\"cc1101-rate-val\":\""; json += escapeJsonString(cc1101_rate_html); json += "\",";
+  json += "\"cc1101-mode-val\":\""; json += escapeJsonString(cc1101_mode_html); json += "\",";
+  json += "\"cc1101Frequency_form_val\":\""; json += String(currentFrequency, 3); json += "\",";
+  json += "\"cc1101Bandwidth_form_val\":\""; json += String(currentBandwidth, 0); json += "\",";
+  json += "\"cc1101DataRate_form_val\":\""; json += String(currentDataRate, 1); json += "\",";
+  json += "\"device_switch_id_form_val\":\"0\"";
 
   // Add RF Mappings to payload
-  jsonPayload += ",\"rf_mappings\":[";
+  json += ",\"rf_mappings\":[";
   for (size_t i = 0; i < rfActionMappings.size(); ++i) {
-    if (i > 0) jsonPayload += ",";
+    if (i > 0) json += ',';
     const RfActionMapping& mapping = rfActionMappings[i];
 
-    jsonPayload += "{";
-    jsonPayload += "\"id\":" + String(mapping.id) + ","; 
-    jsonPayload += "\"rf_code\":" + String(mapping.rfCode) + ",";
-    jsonPayload += "\"action_type\":" + String((int)mapping.actionType) + ",";
-    jsonPayload += "\"RPC_IP\":\"" + escapeJsonString(String(mapping.RPC_IP)) + "\",";
-    jsonPayload += "\"RPC_SwitchId\":" + String(mapping.RPC_SwitchId) + ",";
-    jsonPayload += "\"rpc_connected\":" + String(mapping.rpcConnected ? "true" : "false") + ",";
-    jsonPayload += "\"rpc_relay_on\":" + String(mapping.rpcRelayOn ? "true" : "false") + ",";
-    jsonPayload += "\"rpc_state_known\":" + String(mapping.rpcStateKnown ? "true" : "false") + ",";
-    jsonPayload += "\"num_http_steps\":" + String(mapping.numHttpSteps) + ",";
-    jsonPayload += "\"http_request_chain\":["; // Start of http_request_chain array
+    json += "{\"id\":"; json += mapping.id;
+    json += ",\"rf_code\":"; json += mapping.rfCode;
+    json += ",\"action_type\":"; json += (int)mapping.actionType;
+    json += ",\"RPC_IP\":\""; json += escapeJsonString(String(mapping.RPC_IP)); json += '"';
+    json += ",\"RPC_SwitchId\":"; json += mapping.RPC_SwitchId;
+    json += ",\"rpc_connected\":"; json += (mapping.rpcConnected ? "true" : "false");
+    json += ",\"rpc_relay_on\":"; json += (mapping.rpcRelayOn ? "true" : "false");
+    json += ",\"rpc_state_known\":"; json += (mapping.rpcStateKnown ? "true" : "false");
+    json += ",\"num_http_steps\":"; json += mapping.numHttpSteps;
+    json += ",\"http_request_chain\":[";
     for (uint8_t j = 0; j < mapping.numHttpSteps && j < MAX_HTTP_STEPS_PER_MAPPING; ++j) {
-        if (j > 0) jsonPayload += ",";
+        if (j > 0) json += ',';
         const HttpStep& step = mapping.httpSteps[j];
-        jsonPayload += "{";
-        jsonPayload += "\"method\":" + String(step.method) + ",";
-        jsonPayload += "\"url\":\"" + escapeJsonString(String(step.url)) + "\",";
-        jsonPayload += "\"headers\":\"" + escapeJsonString(String(step.headers)) + "\",";
-        jsonPayload += "\"jsonData\":\"" + escapeJsonString(String(step.jsonData)) + "\",";
-        jsonPayload += "\"lastHttpStatusCode\":" + String(step.lastHttpStatusCode);
-        jsonPayload += "}";
+        json += "{\"method\":"; json += step.method;
+        json += ",\"url\":\""; json += escapeJsonString(String(step.url)); json += '"';
+        json += ",\"headers\":\""; json += escapeJsonString(String(step.headers)); json += '"';
+        json += ",\"jsonData\":\""; json += escapeJsonString(String(step.jsonData)); json += '"';
+        json += ",\"lastHttpStatusCode\":"; json += step.lastHttpStatusCode;
+        json += '}';
     }
-    jsonPayload += "],"; // End of http_request_chain array
-    jsonPayload += "\"enabled\":" + String(mapping.enabled ? "true" : "false");
-    jsonPayload += "}";
+    json += "],\"enabled\":"; json += (mapping.enabled ? "true" : "false");
+    json += '}';
   }
-  jsonPayload += "]";
-  jsonPayload += "}";
+  json += "]}}";
 
-  String fullJsonResponse = "{\"type\":\"statusUpdate\", \"payload\":" + jsonPayload + "}";
-  return fullJsonResponse;
+  return json;
 }
 
 void sendFullStatusToClient(uint8_t clientNum) {
