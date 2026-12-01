@@ -439,12 +439,18 @@ void setClock() {
 
   Serial.print("Waiting for NTP time sync: ");
   time_t now = time(nullptr);
-  while (now < 8 * 3600 * 2) { // A simple check to see if time is plausible
+  const unsigned long ntpTimeoutMs = 10000;
+  unsigned long startAttemptTime = millis();
+  while (now < 8 * 3600 * 2 && (millis() - startAttemptTime) < ntpTimeoutMs) { // A simple check to see if time is plausible
     delay(500);
     Serial.print(".");
     now = time(nullptr);
   }
   Serial.println("");
+  if (now < 8 * 3600 * 2) {
+    Serial.println("NTP time sync timed out; continuing startup (SNTP will retry in background).");
+    return;
+  }
   struct tm timeinfo;
   gmtime_r(&now, &timeinfo);
   Serial.print("Current time: ");
@@ -1265,8 +1271,7 @@ void loop() {
     // Only call disconnect if we aren't already idling
     if (rpcStatus != RPC_IDLE) {
         rpcClient.disconnect();
-        // We don't set rpcStatus = RPC_IDLE here; 
-        // let onRpcEvent handle it to avoid duplicate prints.
+        rpcStatus = RPC_IDLE;
     }
   }
 
@@ -1432,8 +1437,13 @@ void onRpcEvent(WStype_t type, uint8_t * payload, size_t length) {
             break;
         case WStype_ERROR: 
             if (rpcStatus != RPC_IDLE) {
-                Serial.printf("[RPC] Error: %s\n", payload); 
+                if (payload && length > 0) {
+                    Serial.printf("[RPC] Error: %.*s\n", (int)length, (const char*)payload);
+                } else {
+                    Serial.println("[RPC] Error: unknown");
+                }
                 rpcClient.disconnect();
+                rpcStatus = RPC_IDLE;
                 DeviceCmdWaitingForResponse = false;
             }
             break;
