@@ -189,20 +189,26 @@ void handleBackup() {
   File configFile = LittleFS.open("/config.json", "r");
   if (configFile) {
     DeserializationError error = deserializeJson(backupDoc["config"], configFile);
-    if (error) Serial.printf("Failed to deserialize config.json: %s\n", error.c_str());
     configFile.close();
+    if (error) {
+      Serial.printf("Failed to deserialize config.json: %s\n", error.c_str());
+      backupDoc["config"].to<JsonObject>();
+    }
   } else {
-    backupDoc["config"] = JsonObject(); // Empty object if file not found
+    backupDoc["config"].to<JsonObject>(); // Empty object if file not found
   }
 
   // Load mappings.json
   File mappingsFile = LittleFS.open("/mappings.json", "r");
   if (mappingsFile) {
     DeserializationError error = deserializeJson(backupDoc["mappings"], mappingsFile);
-    if (error) Serial.printf("Failed to deserialize mappings.json: %s\n", error.c_str());
     mappingsFile.close();
+    if (error) {
+      Serial.printf("Failed to deserialize mappings.json: %s\n", error.c_str());
+      backupDoc["mappings"].to<JsonArray>();
+    }
   } else {
-    backupDoc["mappings"] = JsonArray(); // Empty array if file not found
+    backupDoc["mappings"].to<JsonArray>(); // Empty array if file not found
   }
 
   // Serialize the combined document to the client with pretty printing
