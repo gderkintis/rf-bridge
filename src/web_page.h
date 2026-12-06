@@ -417,8 +417,8 @@ function getActionTypeString(actionType) {
 let currentRfMappings = []; // Store current mappings globally for easy access by edit function
 let expandedCardIds = new Set(); // Keep track of expanded card IDs
 
-function _renderSingleMappingCard(mapping) {
-    const container = document.getElementById('rf-mappings-container');
+function _renderSingleMappingCard(mapping, targetContainer = null) {
+    const container = targetContainer || document.getElementById('rf-mappings-container');
     if (!container) return;
 
     const cardDiv = document.createElement('div');
@@ -646,15 +646,17 @@ function updateAddButtonState() {
 function renderRfMappingsTable(mappings) {
     const container = document.getElementById('rf-mappings-container'); // Changed from tbody
     if (!container) return;
-    container.innerHTML = ''; 
     currentRfMappings = mappings; // This is the array of mappings from the server
     
+    const fragment = document.createDocumentFragment();
     for (let i = 0; i < currentRfMappings.length; i++) {
         const mapping = currentRfMappings[i];
         if (mapping) { // Ensure mapping object exists
-            _renderSingleMappingCard(mapping); // Call the new card rendering function
+            _renderSingleMappingCard(mapping, fragment); // Render off-DOM into fragment
         }
     }
+    container.innerHTML = '';
+    container.appendChild(fragment);
     updateAddButtonState(); // Update based on initially rendered rows
 }
 
