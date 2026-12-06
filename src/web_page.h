@@ -598,7 +598,7 @@ function _renderSingleMappingCard(mapping) {
     const enableDisableButtonClass = mapping.enabled ? 'btn-success' : 'btn-danger'; // Green if Enabled, Red if Disabled
     let actionButtonsHtml = `<button class="btn btn-sm ${enableDisableButtonClass} me-2 mb-2 action-button" style="width: 90px;" onclick="toggleEnableRfMapping(${mapping.id}, event)">${enableDisableButtonText}</button>`;
     
-    actionButtonsHtml += `<button class="btn btn-sm btn-info me-2 mb-2 action-button" onclick="learnRfForMapping(${mapping.id})">Learn RF</button>`;
+    actionButtonsHtml += `<button class="btn btn-sm btn-info me-2 mb-2 action-button" onclick="learnRfForMapping(${mapping.id}, event)">Learn RF</button>`;
     actionButtonsHtml += `<button class="btn btn-sm btn-warning me-2 mb-2 action-button" onclick="editRfMapping(${mapping.id})">Edit</button>`; // Edit button
 
         if (mapping.enabled) {
@@ -611,7 +611,7 @@ function _renderSingleMappingCard(mapping) {
             }
         }
 
-    actionButtonsHtml += `<button class="btn btn-sm btn-danger mb-2 action-button" onclick="deleteRfMapping(${mapping.id})">Delete Mapping</button>`;
+    actionButtonsHtml += `<button class="btn btn-sm btn-danger mb-2 action-button" onclick="deleteRfMapping(${mapping.id}, event)">Delete Mapping</button>`;
     
     const actionButtonsContainer = document.createElement('div');
     actionButtonsContainer.className = 'mt-1'; // This div is block, will be centered by parent's text-align
@@ -658,14 +658,14 @@ function renderRfMappingsTable(mappings) {
     updateAddButtonState(); // Update based on initially rendered rows
 }
 
-function learnRfForMapping(id) { // id is 1-based
+function learnRfForMapping(id, event) { // id is 1-based
     console.log(`Learn RF for mapping ID: ${id}`);
-    sendWebSocketCommand('learnForMappingIndex', { index: id }, event.target, 'rfControlPane');
+    sendWebSocketCommand('learnForMappingIndex', { index: id }, event ? event.target : null, 'rfControlPane');
 }
 
-function deleteRfMapping(id) { // id is 1-based
+function deleteRfMapping(id, event) { // id is 1-based
     console.log(`Delete RF mapping ID: ${id}`);
-    sendWebSocketCommand('deleteRfMapping', { index: id }, event.target, 'rfControlPane');
+    sendWebSocketCommand('deleteRfMapping', { index: id }, event ? event.target : null, 'rfControlPane');
 }
 
 function editRfMapping(id) { // id is 1-based
