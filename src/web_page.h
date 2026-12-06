@@ -554,18 +554,18 @@ function _renderSingleMappingCard(mapping) {
 
     let paramsHtml = '';
     if (mapping.action_type >= 1 && mapping.action_type <= 3) { // RPC actions
-        paramsHtml = `<div class="mb-1"><strong>RPC IP:</strong> ${mapping.RPC_IP || '<span class="text-muted">Not Set</span>'}</div>
+        paramsHtml = `<div class="mb-1"><strong>RPC IP:</strong> ${mapping.RPC_IP ? escapeHtml(mapping.RPC_IP) : '<span class="text-muted">Not Set</span>'}</div>
                       <div><strong>RPC ID:</strong> ${mapping.RPC_SwitchId}</div>`;
     } else if (mapping.action_type === 4) { // ACTION_HTTP
         for (let k = 0; k < mapping.num_http_steps; k++) {
             const step = mapping.http_request_chain[k];
-            paramsHtml += `<div class="mb-1 ms-3"><strong>Request ${k+1} (${step.method === 0 ? 'GET' : 'POST'}):</strong> ${step.url || '<span class="text-muted">No URL</span>'}</div>`;
+            paramsHtml += `<div class="mb-1 ms-3"><strong>Request ${k+1} (${step.method === 0 ? 'GET' : 'POST'}):</strong> ${step.url ? escapeHtml(step.url) : '<span class="text-muted">No URL</span>'}</div>`;
             if (step.method === 1) { // POST
                  if (step.headers && step.headers.length > 0) {
-                    paramsHtml += `<div class="mb-1 ms-4">Headers: ${step.headers}</div>`;
+                    paramsHtml += `<div class="mb-1 ms-4">Headers: ${escapeHtml(step.headers)}</div>`;
                  }
                  if (step.jsonData && step.jsonData.length > 0) {
-                    paramsHtml += `<div class="ms-4">Data: ${step.jsonData}</div>`;
+                    paramsHtml += `<div class="ms-4">Data: ${escapeHtml(step.jsonData)}</div>`;
                  }
             }
         }
