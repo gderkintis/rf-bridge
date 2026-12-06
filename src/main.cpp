@@ -807,6 +807,7 @@ void executeConfiguredAction(RfActionMapping& mapping) { // Changed to non-const
                 http.end();
                 yield(); // Allow other tasks to run between steps
             }
+            broadcastStatusUpdate(); // Update UI with new lastHttpStatusCode values
             break;
         case ACTION_NONE:
         default:
@@ -814,8 +815,6 @@ void executeConfiguredAction(RfActionMapping& mapping) { // Changed to non-const
             broadcastAlert("rfControlPane", "Action type 'None' or unknown for mapping ID " + String(mapping.id) + ".", "info", 3000);
             break;
     }
-    // After action execution, especially if it might change state like lastHttpStatusCode
-    broadcastStatusUpdate(); 
 }
 
 void printHelp() {
