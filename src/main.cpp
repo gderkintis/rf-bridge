@@ -70,6 +70,10 @@ uint16_t DeviceCmdOriginatingMappingId = 0; // Store the mapping ID that initiat
 bool DeviceCmdWaitingForResponse = false;
 const unsigned long RPC_CMD_TIMEOUT_MS = 5000; // 5 seconds
 const int RPC_CMD_TIMEOUT_STATUS_CODE = -100; // Special timeout command
+unsigned long lastRpcPollTime = 0;
+const unsigned long RPC_POLL_INTERVAL_MS = 10000; // Poll one RPC mapping every 10s
+size_t nextRpcPollIndex = 0;
+bool rpcInitialPollPending = true; // Sweep all RPC mappings on boot or after add/edit
 
 struct RpcTask {
     char ip[IP_MAX_LEN];
@@ -96,7 +100,9 @@ void startOnDemandRpc(const char* ip, int switchId, uint16_t mappingId, ActionTy
     currentRpcTask.type = type;
     currentRpcTask.msgId = globalMsgId++;
 
-    Serial.printf("[RPC] Opening on-demand connection to %s\n", ip);
+    if (type != ACTION_RPC_GET_STATUS) {
+        Serial.printf("[RPC] Opening on-demand connection to %s\n", ip);
+    }
     rpcStatus = RPC_CONNECTING;
     rpcClient.begin(currentRpcTask.ip, 80, "/rpc");
     rpcClient.onEvent(onRpcEvent);
@@ -1147,18 +1153,23 @@ void loop() {
 
   // RPC Command Timeout Check
   if (DeviceCmdWaitingForResponse && (millis() - DeviceCmdSentTime > RPC_CMD_TIMEOUT_MS)) {
-    Serial.printf("[RPC] Command (MsgID %u, MappingID %u) timed out.\n", DeviceCmdIdSent, DeviceCmdOriginatingMappingId);
+    if (currentRpcTask.type != ACTION_RPC_GET_STATUS) {
+        Serial.printf("[RPC] Action for %s failed (timeout, MsgID %u, MappingID %u).\n", currentRpcTask.ip, DeviceCmdIdSent, DeviceCmdOriginatingMappingId);
+    }
     
     // Ensure we only alert once and stop waiting
     DeviceCmdWaitingForResponse = false; 
-    broadcastAlert("rfControlPane", "RPC command for Mapping ID " + String(DeviceCmdOriginatingMappingId) + " timed out.", "warning", 5000);
+    if (currentRpcTask.type != ACTION_RPC_GET_STATUS) {
+        broadcastAlert("rfControlPane", "RPC command for Mapping ID " + String(DeviceCmdOriginatingMappingId) + " timed out.", "warning", 5000);
+    }
     
     // Mark mapping as disconnected
     for (auto& m : rfActionMappings) {
         if (m.id == currentRpcTask.mappingId) {
+            bool changed = (m.rpcConnected || m.rpcStateKnown);
             m.rpcConnected = false;
             m.rpcStateKnown = false;
-            broadcastStatusUpdate();
+            if (changed) broadcastStatusUpdate();
             break;
         }
     }
@@ -1167,6 +1178,34 @@ void loop() {
     if (rpcStatus != RPC_IDLE) {
         rpcClient.disconnect();
         rpcStatus = RPC_IDLE;
+    }
+  }
+
+  // Background RPC online/relay status polling (one mapping at a time when idle)
+  if (WiFi.status() == WL_CONNECTED && rpcStatus == RPC_IDLE && !rfActionMappings.empty() &&
+      (rpcInitialPollPending || (millis() - lastRpcPollTime >= RPC_POLL_INTERVAL_MS))) {
+    if (nextRpcPollIndex >= rfActionMappings.size()) {
+      nextRpcPollIndex = 0;
+      rpcInitialPollPending = false;
+    }
+    size_t checked = 0;
+    while (checked < rfActionMappings.size()) {
+      size_t idx = nextRpcPollIndex;
+      nextRpcPollIndex++;
+      if (nextRpcPollIndex >= rfActionMappings.size()) {
+        nextRpcPollIndex = 0;
+        rpcInitialPollPending = false;
+      }
+      checked++;
+      const RfActionMapping& m = rfActionMappings[idx];
+      if (m.actionType >= ACTION_RPC_TOGGLE && m.actionType <= ACTION_RPC_OFF && strlen(m.RPC_IP) > 0) {
+        lastRpcPollTime = millis();
+        startOnDemandRpc(m.RPC_IP, m.RPC_SwitchId, m.id, ACTION_RPC_GET_STATUS);
+        break;
+      }
+    }
+    if (checked >= rfActionMappings.size() && rpcStatus == RPC_IDLE) {
+      lastRpcPollTime = millis(); // No RPC mappings to poll; wait before checking again
     }
   }
 
@@ -1248,7 +1287,9 @@ void loop() {
     mySwitch.resetAvailable();
   }
 
-  rpcClient.loop();
+  if (rpcStatus != RPC_IDLE) {
+    rpcClient.loop();
+  }
 
   yield(); // Allow ESP8266 background tasks to run
 }
@@ -1287,13 +1328,18 @@ void onRpcEvent(WStype_t type, uint8_t * payload, size_t length) {
         case WStype_DISCONNECTED:
             // Only act if we were actually expecting a connection
             if (rpcStatus != RPC_IDLE) {
-                Serial.println("[RPC] Disconnected.");
+                if (DeviceCmdWaitingForResponse && currentRpcTask.type != ACTION_RPC_GET_STATUS) {
+                    Serial.printf("[RPC] Action for %s failed (disconnected).\n", currentRpcTask.ip);
+                }
                 rpcStatus = RPC_IDLE;
                 DeviceCmdWaitingForResponse = false;
             }
             break;
         case WStype_CONNECTED:
-            Serial.printf("[RPC] Connected to: %s\n", (char*)payload);
+            if (rpcStatus == RPC_IDLE) {
+                rpcClient.disconnect();
+                break;
+            }
             sendRpcCommandOnDemand();
             break;
         case WStype_TEXT:
@@ -1316,23 +1362,41 @@ void onRpcEvent(WStype_t type, uint8_t * payload, size_t length) {
                     DeviceCmdWaitingForResponse = false;
                     if (doc["error"].is<JsonObject>()) {
                         String errorMsg = doc["error"]["message"].as<String>();
-                        broadcastAlert("rfControlPane", "RPC Error: " + errorMsg, "danger", 5000);
+                        if (currentRpcTask.type != ACTION_RPC_GET_STATUS) {
+                            Serial.printf("[RPC] Action for %s failed: %s\n", currentRpcTask.ip, errorMsg.c_str());
+                            broadcastAlert("rfControlPane", "RPC Error: " + errorMsg, "danger", 5000);
+                        }
                     } else {
                         // Update mapping state based on result
+                        bool relayKnown = false;
+                        bool relayOn = false;
                         for (auto& m : rfActionMappings) {
                             if (m.id == currentRpcTask.mappingId) {
+                                bool prevConnected = m.rpcConnected;
+                                bool prevStateKnown = m.rpcStateKnown;
+                                bool prevRelayOn = m.rpcRelayOn;
+
                                 m.rpcConnected = true;
                                 m.rpcStateKnown = true;
                                 JsonObject result = doc["result"];
-                                if (result["output"].is<bool>()) m.rpcRelayOn = result["output"];
-                                else if (result["ison"].is<bool>()) m.rpcRelayOn = result["ison"];
-                                else if (result["was_on"].is<bool>()) m.rpcRelayOn = !result["was_on"]; // For toggle responses
+                                if (result["output"].is<bool>()) { m.rpcRelayOn = result["output"]; relayKnown = true; }
+                                else if (result["ison"].is<bool>()) { m.rpcRelayOn = result["ison"]; relayKnown = true; }
+                                else if (result["was_on"].is<bool>()) { m.rpcRelayOn = !result["was_on"]; relayKnown = true; } // For toggle responses
+                                relayOn = m.rpcRelayOn;
                                 
-                                broadcastStatusUpdate();
+                                if (currentRpcTask.type != ACTION_RPC_GET_STATUS ||
+                                    !prevConnected || !prevStateKnown || m.rpcRelayOn != prevRelayOn) {
+                                    broadcastStatusUpdate();
+                                }
                                 break;
                             }
                         }
-                        broadcastAlert("rfControlPane", "RPC Success (ID " + String(currentRpcTask.mappingId) + ")", "success", 3000);
+                        if (currentRpcTask.type != ACTION_RPC_GET_STATUS) {
+                            Serial.printf("[RPC] Action for %s completed successfully.\n", currentRpcTask.ip);
+                            String rpcSuccessMsg = "Mapping ID " + String(currentRpcTask.mappingId) + " (" + String(currentRpcTask.ip) + ")";
+                            rpcSuccessMsg += relayKnown ? (relayOn ? " is now ON" : " is now OFF") : " succeeded";
+                            broadcastAlert("rfControlPane", rpcSuccessMsg, "success", 3000);
+                        }
                     }
                 }
                 // Clean up after handling the response
@@ -1343,10 +1407,12 @@ void onRpcEvent(WStype_t type, uint8_t * payload, size_t length) {
             break;
         case WStype_ERROR: 
             if (rpcStatus != RPC_IDLE) {
-                if (payload && length > 0) {
-                    Serial.printf("[RPC] Error: %.*s\n", (int)length, (const char*)payload);
-                } else {
-                    Serial.println("[RPC] Error: unknown");
+                if (currentRpcTask.type != ACTION_RPC_GET_STATUS) {
+                    if (payload && length > 0) {
+                        Serial.printf("[RPC] Action for %s failed: %.*s\n", currentRpcTask.ip, (int)length, (const char*)payload);
+                    } else {
+                        Serial.printf("[RPC] Action for %s failed.\n", currentRpcTask.ip);
+                    }
                 }
                 rpcClient.disconnect();
                 rpcStatus = RPC_IDLE;
@@ -1565,6 +1631,8 @@ void handleWebSocketCommand(uint8_t clientNum, const char* action, JsonObject& p
         if (saveRfMappingsToFS()) {
             Serial.printf("Mapping ID %d %s successfully.\n", mapping_id, isEdit ? "edited" : "added");
             broadcastAlert("rfControlPane", "Mapping ID " + String(mapping_id) + (isEdit ? " edited." : " added."), "success", 3000);
+            nextRpcPollIndex = 0;
+            rpcInitialPollPending = true; // Check online/relay status for RPC mappings right away
             broadcastStatusUpdate();
         } else {
             broadcastAlert("rfControlPane", "Error saving mapping ID " + String(mapping_id) + ".", "danger", 5000);
