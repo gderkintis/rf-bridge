@@ -755,7 +755,7 @@ function createHttpStepFields(stepNum, stepData = {}) {
     urlInput.type = 'text';
     urlInput.className = 'form-control-dark';
     urlInput.id = `httpStepUrl${stepNum}`;
-    urlInput.maxLength = 63;
+    urlInput.maxLength = 47; // MAX_URL_LEN - 1
     urlInput.value = stepData.url || '';
     urlGroup.appendChild(urlLabel);
     urlGroup.appendChild(urlInput);
@@ -770,7 +770,7 @@ function createHttpStepFields(stepNum, stepData = {}) {
     headersInput.type = 'text';
     headersInput.className = 'form-control-dark';
     headersInput.id = `httpStepHeaders${stepNum}`;
-    headersInput.maxLength = 63;
+    headersInput.maxLength = 31; // MAX_HEADERS_LEN - 1
     headersInput.value = stepData.headers || '';
     headersGroup.appendChild(headersLabel);
     headersGroup.appendChild(headersInput);
@@ -785,7 +785,7 @@ function createHttpStepFields(stepNum, stepData = {}) {
     jsonDataTextarea.className = 'form-control-dark';
     jsonDataTextarea.id = `httpStepJsonData${stepNum}`;
     jsonDataTextarea.rows = 2;
-    jsonDataTextarea.maxLength = 63;
+    jsonDataTextarea.maxLength = 47; // MAX_JSON_DATA_LEN - 1
     jsonDataTextarea.value = stepData.jsonData || '';
     jsonDataGroup.appendChild(jsonDataLabel);
     jsonDataGroup.appendChild(jsonDataTextarea);
