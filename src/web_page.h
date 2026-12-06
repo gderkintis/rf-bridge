@@ -467,21 +467,31 @@ function _renderSingleMappingCard(mapping) {
     } else if (mapping.action_type === 4) { // ACTION_HTTP
         let httpStatusText = "N/A";
         let httpStatusClass = "badge-muted";
-        if (mapping.last_http_status_code !== undefined && mapping.last_http_status_code !== 0) {
-            if (mapping.last_http_status_code > 0) {
-                if (mapping.last_http_status_code >= 200 && mapping.last_http_status_code < 300) {
-                    httpStatusText = `OK (${mapping.last_http_status_code})`;
+        let lastCode = 0;
+        if (Array.isArray(mapping.http_request_chain)) {
+            for (let k = mapping.http_request_chain.length - 1; k >= 0; k--) {
+                const code = mapping.http_request_chain[k] && mapping.http_request_chain[k].lastHttpStatusCode;
+                if (code !== undefined && code !== 0) {
+                    lastCode = code;
+                    break;
+                }
+            }
+        }
+        if (lastCode !== 0) {
+            if (lastCode > 0) {
+                if (lastCode >= 200 && lastCode < 300) {
+                    httpStatusText = `OK (${lastCode})`;
                     httpStatusClass = "badge-success";
                 } else {
-                    httpStatusText = `Fail (${mapping.last_http_status_code})`;
+                    httpStatusText = `Fail (${lastCode})`;
                     httpStatusClass = "badge-danger";
                 }
             } else {
-                if (mapping.last_http_status_code === -4 || mapping.last_http_status_code === -1) {
+                if (lastCode === -4 || lastCode === -1) {
                     httpStatusText = `Timeout`;
                     httpStatusClass = "badge-danger";
                 } else {
-                    httpStatusText = `Error (${mapping.last_http_status_code})`;
+                    httpStatusText = `Error (${lastCode})`;
                     httpStatusClass = "badge-warning";
                 }
             }
