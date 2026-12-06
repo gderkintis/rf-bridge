@@ -287,6 +287,7 @@ void setup() {
     LittleFS.remove("/reboot.flag");
   }
 
+  rfActionMappings.reserve(MAX_SUPPORTED_RF_MAPPINGS);
   loadRfMappingsFromFS();
 
   // --- WiFi Setup ---
