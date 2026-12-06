@@ -113,12 +113,12 @@ const unsigned long LEARN_MODE_TIMEOUT_MS = 30000;
 unsigned long lastLearnedRfCode = 0;
 unsigned long lastLearnedRfTime = 0;
 const unsigned long LEARN_COOLDOWN_MS = 1000;
-#define MAX_SUPPORTED_RF_MAPPINGS 25
+#define MAX_SUPPORTED_RF_MAPPINGS 15
 
 // --- New RF Action Mapping Structures ---
-#define MAX_URL_LEN 48       // Reduced to save RAM for 25 mappings
-#define MAX_HEADERS_LEN 32   
-#define MAX_JSON_DATA_LEN 48 
+#define MAX_URL_LEN 128
+#define MAX_HEADERS_LEN 64
+#define MAX_JSON_DATA_LEN 64
 #define MAX_HTTP_STEPS_PER_MAPPING 5 // Max number of HTTP commands in a chain for one mapping
 
 enum HttpMethod : uint8_t {
